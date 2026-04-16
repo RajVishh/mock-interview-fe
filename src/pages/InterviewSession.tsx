@@ -8,6 +8,23 @@ interface LocationState {
   techStack: string;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5005').replace(/\/$/, '');
+const INTERVIEW_API_URL = `${API_BASE_URL}/api/interview`;
+
+const parseJsonResponse = async (res: Response) => {
+  const raw = await res.text();
+
+  if (!raw) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error(`Request failed with status ${res.status}`);
+  }
+};
+
 export default function InterviewSession() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -117,7 +134,7 @@ export default function InterviewSession() {
 
     try {
       const cleanText = text.replace(/```.*?```/gs, '').replace(/[*#_`]/g, '');
-      const res = await fetch('http://localhost:5005/api/interview/tts', {
+      const res = await fetch(`${INTERVIEW_API_URL}/tts`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: cleanText })
@@ -126,7 +143,7 @@ export default function InterviewSession() {
         throw new Error(`TTS request failed with status ${res.status}`);
       }
 
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!data.chunks || data.chunks.length === 0) return;
 
       let index = 0;
@@ -154,18 +171,18 @@ export default function InterviewSession() {
   const startInterview = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('http://localhost:5005/api/interview/start', {
+      const res = await fetch(`${INTERVIEW_API_URL}/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(state)
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
 
       if (!res.ok) {
-        throw new Error(data.details || data.error || 'Failed to start interview');
+        throw new Error(data?.details || data?.error || `Failed to start interview (${res.status})`);
       }
 
-      if (!data.question) {
+      if (!data?.question) {
         throw new Error('Interview API did not return a question');
       }
 
@@ -207,7 +224,7 @@ export default function InterviewSession() {
       const historyQuestions = history.map(h => h.q);
       historyQuestions.push(currentQ);
 
-      const res = await fetch('http://localhost:5005/api/interview/answer', {
+      const res = await fetch(`${INTERVIEW_API_URL}/answer`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -219,10 +236,10 @@ export default function InterviewSession() {
           questionHistory: historyQuestions
         })
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
 
       if (!res.ok) {
-        throw new Error(data.details || data.error || 'Failed to process answer');
+        throw new Error(data?.details || data?.error || `Failed to process answer (${res.status})`);
       }
       
       const newHistory = [...history, { q: currentQ, a: currentA, eval: data.evaluation }];
