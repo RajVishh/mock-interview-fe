@@ -29,7 +29,7 @@ const Home = () => {
           to="/setup" 
           className="flex-1 bg-zinc-50 hover:bg-zinc-200 text-zinc-950 px-8 py-3.5 rounded-md font-medium transition-colors flex items-center justify-center group shadow-sm text-sm"
         >
-          Start Mock Interview
+          Start Practice Interview
           <ChevronRight className="w-4 h-4 ml-1.5 transition-transform" />
         </Link>
       </div>
